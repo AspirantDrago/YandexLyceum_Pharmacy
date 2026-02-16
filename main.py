@@ -4,11 +4,12 @@ import io
 from PIL import Image
 import requests
 
-from apikeys import API_KEY_GEOCODER, API_KEY_STATIC
+from apikeys import API_KEY_GEOCODER, API_KEY_STATIC, API_KEY_PPO
 from utils import get_coords
 
 API_URL_STATIC = 'https://static-maps.yandex.ru/v1'
 API_URL_GEOCODER = 'https://geocode-maps.yandex.ru/1.x'
+API_URL_PPO = 'https://search-maps.yandex.ru/v1/'
 
 address = ' '.join(sys.argv[1:])
 
@@ -31,13 +32,25 @@ if not response:
 json_data = response.json()['response']
 geo_obj = json_data['GeoObjectCollection']['featureMember'][0]['GeoObject']
 coords = get_coords(geo_obj)
-
+######################## ПОИСК АПТЕКИ ##############################
+response = requests.get(API_URL_PPO, params={
+    "apikey": API_KEY_PPO,
+    "text": "аптека",
+    "lang": "ru_RU",
+    "ll": '{},{}'.format(coords.longitude, coords.latitude),
+    "type": "biz"
+})
+if not response:
+    error_handle(response, 103)
+organization = response.json()["features"][0]
+point = organization["geometry"]["coordinates"]
 ######################## Получаем карту ##############################
 response = requests.get(API_URL_STATIC, params={
     'apikey': API_KEY_STATIC,
-    'll': '{},{}'.format(coords.longitude, coords.latitude),
-    'spn': '{},{}'.format(coords.width, coords.height),
-    'pt': '{},{},pm2dbl'.format(coords.longitude, coords.latitude),
+    'pt': '~'.join([
+        '{},{},pm2al'.format(coords.longitude, coords.latitude),
+        '{},{},pm2bl'.format(*point),
+    ])
 })
 if not response:
     error_handle(response, 102)
