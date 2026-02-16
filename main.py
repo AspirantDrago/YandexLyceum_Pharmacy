@@ -6,6 +6,8 @@ import requests
 
 from apikeys import API_KEY_GEOCODER, API_KEY_STATIC, API_KEY_PPO
 from utils import get_coords
+from biz_snippet import SnippetBiz
+from distance import lonlat_distance
 
 API_URL_STATIC = 'https://static-maps.yandex.ru/v1'
 API_URL_GEOCODER = 'https://geocode-maps.yandex.ru/1.x'
@@ -44,6 +46,14 @@ if not response:
     error_handle(response, 103)
 organization = response.json()["features"][0]
 point = organization["geometry"]["coordinates"]
+
+snippet = SnippetBiz.from_api(organization)
+snippet.distance = lonlat_distance(
+    (coords.longitude, coords.latitude),
+    point
+)
+print(snippet)
+
 ######################## Получаем карту ##############################
 response = requests.get(API_URL_STATIC, params={
     'apikey': API_KEY_STATIC,
